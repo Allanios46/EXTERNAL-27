@@ -17,7 +17,7 @@ concurrency:
 jobs:
   build:
     name: Build unsigned IPA
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 60
 
     steps:
@@ -61,26 +61,16 @@ jobs:
         run: |
           set -euo pipefail
           WORKSPACE=$(find . -type d -name '*.xcworkspace' -not -path './.git/*' -not -path './build/*' | sort | head -n 1 || true)
-          PROJECT=$(find . -type d -name '*.xcodeproj' -not -path './.git/*' -not -path './build/*' | sort | head -n 1 || true)
-          BUNDLE_ID=""
-          if [[ -f Info.plist ]]; then
-            BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' Info.plist 2>/dev/null || true)
+          PROJECT=<LaTex>(find . -type d -name '*.xcodeproj' -not -path './.git/*' -not -path './build/*' | sort | head -n 1 || true)           BUNDLE_ID=""           if [[ -f Info.plist ]]; then             BUNDLE_ID=</LaTex>(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' Info.plist 2>/dev/null || true)
           fi
 
-          if [[ -n "$WORKSPACE" || -n "$PROJECT" ]]; then
-            if [[ -n "$WORKSPACE" ]]; then
-              METHOD=xcode
-              SELECTED_CONTAINER="$WORKSPACE"
-              CONTAINER_ARGS=(-workspace "$WORKSPACE")
-              echo "Detected workspace: $WORKSPACE"
+          if [[ -n "<LaTex>WORKSPACE" || -n "</LaTex>PROJECT" ]]; then
+            if [[ -n "<LaTex>WORKSPACE" ]]; then               METHOD=xcode               SELECTED_CONTAINER="</LaTex>WORKSPACE"
+              CONTAINER_ARGS=(-workspace "<LaTex>WORKSPACE")               echo "Detected workspace:</LaTex>WORKSPACE"
             else
               METHOD=xcode
-              SELECTED_CONTAINER="$PROJECT"
-              CONTAINER_ARGS=(-project "$PROJECT")
-              echo "Detected project: $PROJECT"
-            fi
-            xcodebuild "${CONTAINER_ARGS[@]}" -list -json > "$RUNNER_TEMP/xcode-list.json"
-            SCHEME=$(python3 - "$RUNNER_TEMP/xcode-list.json" <<'PY'
+              SELECTED_CONTAINER="<LaTex>PROJECT"               CONTAINER_ARGS=(-project "</LaTex>PROJECT")
+              echo "Detected project: <LaTex>PROJECT"             fi             xcodebuild "</LaTex>{CONTAINER_ARGS[@]}" -list -json > "<LaTex>RUNNER_TEMP/xcode-list.json"             SCHEME=</LaTex>(python3 - "$RUNNER_TEMP/xcode-list.json" <<'PY'
           import json, sys
           with open(sys.argv[1], encoding="utf-8") as source:
               data = json.load(source)
@@ -92,9 +82,8 @@ jobs:
           print(preferred)
           PY
           )
-            xcodebuild "${CONTAINER_ARGS[@]}" -scheme "$SCHEME" -configuration Release \
-              -showBuildSettings -json > "$RUNNER_TEMP/xcode-settings.json" 2>/dev/null || true
-            XCODE_BUNDLE_ID=$(python3 - "$RUNNER_TEMP/xcode-settings.json" <<'PY'
+            xcodebuild "${CONTAINER_ARGS[@]}" -scheme "<LaTex>SCHEME" -configuration Release \               -showBuildSettings -json > "</LaTex>RUNNER_TEMP/xcode-settings.json" 2>/dev/null || true
+            XCODE_BUNDLE_ID=<LaTex>(python3 - "</LaTex>RUNNER_TEMP/xcode-settings.json" <<'PY'
           import json, sys
           try:
               with open(sys.argv[1], encoding="utf-8") as source:
@@ -110,36 +99,29 @@ jobs:
           print(selected.get("PRODUCT_BUNDLE_IDENTIFIER", ""))
           PY
           )
-            [[ -n "$XCODE_BUNDLE_ID" ]] && BUNDLE_ID="$XCODE_BUNDLE_ID"
-            echo "project=$SELECTED_CONTAINER" >> "$GITHUB_OUTPUT"
-            echo "scheme=$SCHEME" >> "$GITHUB_OUTPUT"
+            [[ -n "<LaTex>XCODE_BUNDLE_ID" ]] && BUNDLE_ID="</LaTex>XCODE_BUNDLE_ID"
+            echo "project=<LaTex>SELECTED_CONTAINER" >> "</LaTex>GITHUB_OUTPUT"
+            echo "scheme=<LaTex>SCHEME" >> "</LaTex>GITHUB_OUTPUT"
           else
             METHOD=custom
             [[ -x build.sh || -f build.sh ]] || { echo "No .xcodeproj/.xcworkspace or build.sh found." >&2; exit 1; }
             [[ -f Info.plist ]] || { echo "Info.plist is required to identify the bundle." >&2; exit 1; }
             echo "No Xcode project/workspace found; using the repository's build.sh."
-            echo "project=custom build.sh" >> "$GITHUB_OUTPUT"
-            echo "scheme=custom" >> "$GITHUB_OUTPUT"
+            echo "project=custom build.sh" >> "<LaTex>GITHUB_OUTPUT"             echo "scheme=custom" >> "</LaTex>GITHUB_OUTPUT"
           fi
 
-          [[ -n "$BUNDLE_ID" ]] || { echo "Could not determine CFBundleIdentifier / PRODUCT_BUNDLE_IDENTIFIER." >&2; exit 1; }
-          echo "method=$METHOD" >> "$GITHUB_OUTPUT"
-          echo "bundle_id=$BUNDLE_ID" >> "$GITHUB_OUTPUT"
-          echo "Detected build method: $METHOD"
-          echo "Detected scheme: ${SCHEME:-not applicable}"
-          echo "Detected bundle identifier: $BUNDLE_ID"
+          [[ -n "<LaTex>BUNDLE_ID" ]] || { echo "Could not determine CFBundleIdentifier / PRODUCT_BUNDLE_IDENTIFIER." >&2; exit 1; }           echo "method=</LaTex>METHOD" >> "<LaTex>GITHUB_OUTPUT"           echo "bundle_id=</LaTex>BUNDLE_ID" >> "<LaTex>GITHUB_OUTPUT"           echo "Detected build method:</LaTex>METHOD"
+          echo "Detected scheme: <LaTex>{SCHEME:-not applicable}"           echo "Detected bundle identifier:</LaTex>BUNDLE_ID"
 
       - name: Resolve Swift package dependencies
         if: steps.detect.outputs.method == 'xcode'
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -n "${{ steps.detect.outputs.scheme }}" ]]; then
-            if [[ -n "${{ steps.detect.outputs.project }}" && "${{ steps.detect.outputs.project }}" != "custom build.sh" ]]; then
-              if [[ "${{ steps.detect.outputs.project }}" == *.xcworkspace ]]; then
-                xcodebuild -workspace "${{ steps.detect.outputs.project }}" -scheme "${{ steps.detect.outputs.scheme }}" -resolvePackageDependencies
+          if [[ -n "<LaTex>{{ steps.detect.outputs.scheme }}" ]]; then             if [[ -n "</LaTex>{{ steps.detect.outputs.project }}" && "<LaTex>{{ steps.detect.outputs.project }}" != "custom build.sh" ]]; then               if [[ "</LaTex>{{ steps.detect.outputs.project }}" == *.xcworkspace ]]; then
+                xcodebuild -workspace "<LaTex>{{ steps.detect.outputs.project }}" -scheme "</LaTex>{{ steps.detect.outputs.scheme }}" -resolvePackageDependencies
               else
-                xcodebuild -project "${{ steps.detect.outputs.project }}" -scheme "${{ steps.detect.outputs.scheme }}" -resolvePackageDependencies
+                xcodebuild -project "<LaTex>{{ steps.detect.outputs.project }}" -scheme "</LaTex>{{ steps.detect.outputs.scheme }}" -resolvePackageDependencies
               fi
             fi
           fi
@@ -151,70 +133,41 @@ jobs:
           set -euo pipefail
           mkdir -p build
           EXTERNAL_UNSIGNED_IPA=1 \
-          EXTERNAL_FINAL_IPA="$GITHUB_WORKSPACE/build/EXTERNAL-Allan-IOS.ipa" \
-            bash ./build.sh
-
-      - name: Build and package unsigned IPA from Xcode project
-        if: steps.detect.outputs.method == 'xcode'
-        shell: bash
-        env:
-          XCODE_PROJECT: ${{ steps.detect.outputs.project }}
-          XCODE_SCHEME: ${{ steps.detect.outputs.scheme }}
-          XCODE_BUNDLE_ID: ${{ steps.detect.outputs.bundle_id }}
+          EXTERNAL_FINAL_IPA="<LaTex>GITHUB_WORKSPACE/build/EXTERNAL-Allan-IOS.ipa" \             bash ./build.sh        - name: Build and package unsigned IPA from Xcode project         if: steps.detect.outputs.method == 'xcode'         shell: bash         env:           XCODE_PROJECT:</LaTex>{{ steps.detect.outputs.project }}
+          XCODE_SCHEME: <LaTex>{{ steps.detect.outputs.scheme }}           XCODE_BUNDLE_ID:</LaTex>{{ steps.detect.outputs.bundle_id }}
         run: |
           set -euo pipefail
-          DERIVED="$GITHUB_WORKSPACE/build/DerivedData"
-          PRODUCT_DIR="$DERIVED/Build/Products/Release-iphoneos"
-          mkdir -p "$GITHUB_WORKSPACE/build/ipa/Payload"
-          if [[ "$XCODE_PROJECT" == *.xcworkspace ]]; then
-            xcodebuild -workspace "$XCODE_PROJECT" -scheme "$XCODE_SCHEME" -configuration Release \
-              -destination 'generic/platform=iOS' -derivedDataPath "$DERIVED" \
-              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' build
-          else
-            xcodebuild -project "$XCODE_PROJECT" -scheme "$XCODE_SCHEME" -configuration Release \
-              -destination 'generic/platform=iOS' -derivedDataPath "$DERIVED" \
+          DERIVED="<LaTex>GITHUB_WORKSPACE/build/DerivedData"           PRODUCT_DIR="</LaTex>DERIVED/Build/Products/Release-iphoneos"
+          mkdir -p "<LaTex>GITHUB_WORKSPACE/build/ipa/Payload"           if [[ "</LaTex>XCODE_PROJECT" == *.xcworkspace ]]; then
+            xcodebuild -workspace "<LaTex>XCODE_PROJECT" -scheme "</LaTex>XCODE_SCHEME" -configuration Release \
+              -destination 'generic/platform=iOS' -derivedDataPath "<LaTex>DERIVED" \               CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' build           else             xcodebuild -project "</LaTex>XCODE_PROJECT" -scheme "<LaTex>XCODE_SCHEME" -configuration Release \               -destination 'generic/platform=iOS' -derivedDataPath "</LaTex>DERIVED" \
               CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' build
           fi
 
           APP=""
           while IFS= read -r candidate; do
-            candidate_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$candidate/Info.plist" 2>/dev/null || true)
-            if [[ "$candidate_id" == "$XCODE_BUNDLE_ID" ]]; then APP="$candidate"; break; fi
-          done < <(find "$PRODUCT_DIR" -maxdepth 1 -type d -name '*.app' ! -name '*.appex' | sort)
-          [[ -n "$APP" ]] || { echo "Could not find built app with bundle identifier $XCODE_BUNDLE_ID in $PRODUCT_DIR." >&2; exit 1; }
-          [[ ! -e "$APP/_CodeSignature" && ! -f "$APP/embedded.mobileprovision" ]] || {
-            echo "Xcode produced a signed/provisioned app despite CODE_SIGNING_ALLOWED=NO." >&2; exit 1;
-          }
-          ditto "$APP" "$GITHUB_WORKSPACE/build/ipa/Payload/$(basename "$APP")"
-          (cd "$GITHUB_WORKSPACE/build/ipa" && /usr/bin/zip -qry "$GITHUB_WORKSPACE/build/EXTERNAL-Allan-IOS.ipa" Payload)
-          /usr/bin/unzip -tqq "$GITHUB_WORKSPACE/build/EXTERNAL-Allan-IOS.ipa"
+            candidate_id=<LaTex>(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "</LaTex>candidate/Info.plist" 2>/dev/null || true)
+            if [[ "<LaTex>candidate_id" == "</LaTex>XCODE_BUNDLE_ID" ]]; then APP="<LaTex>candidate"; break; fi           done < <(find "</LaTex>PRODUCT_DIR" -maxdepth 1 -type d -name '*.app' ! -name '*.appex' | sort)
+          [[ -n "<LaTex>APP" ]] || { echo "Could not find built app with bundle identifier</LaTex>XCODE_BUNDLE_ID in <LaTex>PRODUCT_DIR." >&2; exit 1; }           [[ ! -e "</LaTex>APP/_CodeSignature" && ! -f "<LaTex>APP/embedded.mobileprovision" ]] || {             echo "Xcode produced a signed/provisioned app despite CODE_SIGNING_ALLOWED=NO." >&2; exit 1;           }           ditto "</LaTex>APP" "<LaTex>GITHUB_WORKSPACE/build/ipa/Payload/</LaTex>(basename "<LaTex>APP")"           (cd "</LaTex>GITHUB_WORKSPACE/build/ipa" && /usr/bin/zip -qry "<LaTex>GITHUB_WORKSPACE/build/EXTERNAL-Allan-IOS.ipa" Payload)           /usr/bin/unzip -tqq "</LaTex>GITHUB_WORKSPACE/build/EXTERNAL-Allan-IOS.ipa"
 
       - name: Verify unsigned IPA and write build summary
         shell: bash
         env:
-          BUILD_METHOD: ${{ steps.detect.outputs.method }}
-          DETECTED_PROJECT: ${{ steps.detect.outputs.project }}
-          DETECTED_SCHEME: ${{ steps.detect.outputs.scheme }}
-          DETECTED_BUNDLE_ID: ${{ steps.detect.outputs.bundle_id }}
+          BUILD_METHOD: <LaTex>{{ steps.detect.outputs.method }}           DETECTED_PROJECT:</LaTex>{{ steps.detect.outputs.project }}
+          DETECTED_SCHEME: <LaTex>{{ steps.detect.outputs.scheme }}           DETECTED_BUNDLE_ID:</LaTex>{{ steps.detect.outputs.bundle_id }}
         run: |
           set -euo pipefail
-          IPA="$GITHUB_WORKSPACE/build/EXTERNAL-Allan-IOS.ipa"
-          [[ -s "$IPA" ]] || { echo "IPA was not produced: $IPA" >&2; exit 1; }
-          /usr/bin/unzip -tqq "$IPA"
-          if /usr/bin/unzip -Z1 "$IPA" | grep -E '(^|/)_CodeSignature/|embedded\.mobileprovision$' >/dev/null; then
+          IPA="<LaTex>GITHUB_WORKSPACE/build/EXTERNAL-Allan-IOS.ipa"           [[ -s "</LaTex>IPA" ]] || { echo "IPA was not produced: <LaTex>IPA" >&2; exit 1; }           /usr/bin/unzip -tqq "</LaTex>IPA"
+          if /usr/bin/unzip -Z1 "<LaTex>IPA" | grep -E '(^|/)_CodeSignature/|embedded\.mobileprovision</LaTex>' >/dev/null; then
             echo "The IPA contains signing material; the requested artifact must be unsigned." >&2
             exit 1
           fi
           {
             echo "## Unsigned iOS IPA"
             printf -- '- Artifact: `%s`\n' "EXTERNAL-Allan-IOS.ipa"
-            printf -- '- Build route: `%s`\n' "$BUILD_METHOD"
-            printf -- '- Project/workspace: `%s`\n' "$DETECTED_PROJECT"
-            printf -- '- Scheme: `%s`\n' "$DETECTED_SCHEME"
-            printf -- '- Bundle ID: `%s`\n' "$DETECTED_BUNDLE_ID"
-            echo "- IPA size: $(du -h "$IPA" | awk '{print $1}')"
-            echo "- Signing: none; re-sign with an App Group entitlement before installation/use."
-          } >> "$GITHUB_STEP_SUMMARY"
+            printf -- '- Build route: `%s`\n' "<LaTex>BUILD_METHOD"             printf -- '- Project/workspace: `%s`\n' "</LaTex>DETECTED_PROJECT"
+            printf -- '- Scheme: `%s`\n' "<LaTex>DETECTED_SCHEME"             printf -- '- Bundle ID: `%s`\n' "</LaTex>DETECTED_BUNDLE_ID"
+            echo "- IPA size: <LaTex>(du -h "</LaTex>IPA" | awk '{print <LaTex>1}')"             echo "- Signing: none; re-sign with an App Group entitlement before installation/use."           } >> "</LaTex>GITHUB_STEP_SUMMARY"
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
