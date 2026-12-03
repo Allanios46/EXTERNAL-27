@@ -24,7 +24,32 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
+      - name: Prepare project source
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE_DIR="$GITHUB_WORKSPACE"
+          if [[ ! -f "$SOURCE_DIR/build.sh" ]] && ! find "$SOURCE_DIR" -type d \( -name '*.xcodeproj' -o -name '*.xcworkspace' \) -print -quit | grep -q .; then
+            ZIP="$GITHUB_WORKSPACE/EXTERNAL-Allan-IOS-project.zip"
+            [[ -f "$ZIP" ]] || { echo "No build.sh/Xcode project or project ZIP found in repository root." >&2; exit 1; }
+            SOURCE_DIR="$RUNNER_TEMP/external-allan-ios"
+            mkdir -p "$SOURCE_DIR"
+            /usr/bin/unzip -oq "$ZIP" -d "$SOURCE_DIR"
+            if [[ ! -f "$SOURCE_DIR/build.sh" ]]; then
+              NESTED_BUILD=$(find "$SOURCE_DIR" -type f -name build.sh -not -path '*/.git/*' | head -n 1 || true)
+              [[ -n "$NESTED_BUILD" ]] && SOURCE_DIR=$(dirname "$NESTED_BUILD")
+            fi
+          fi
+          [[ -f "$SOURCE_DIR/build.sh" ]] || find "$SOURCE_DIR" -type d \( -name '*.xcodeproj' -o -name '*.xcworkspace' \) -print -quit | grep -q . || {
+            echo "Extracted source contains neither build.sh nor an Xcode project/workspace." >&2
+            exit 1
+          }
+          echo "directory=$SOURCE_DIR" >> "$GITHUB_OUTPUT"
+          echo "Project source directory: $SOURCE_DIR"
+
       - name: Show Apple build environment and install optional dependencies
+        working-directory: ${{ steps.source.outputs.directory }}
         shell: bash
         run: |
           set -euo pipefail
@@ -46,6 +71,7 @@ jobs:
 
       - name: Detect project, scheme, and Bundle ID
         id: detect
+        working-directory: ${{ steps.source.outputs.directory }}
         shell: bash
         run: |
           set -euo pipefail
@@ -96,7 +122,7 @@ jobs:
           )
             if [[ -n "$XCODE_BUNDLE_ID" ]]; then BUNDLE_ID="$XCODE_BUNDLE_ID"; fi
           else
-            [[ -f build.sh ]] || { echo "No Xcode project/workspace or build.sh found." >&2; exit 1; }
+            [[ -f build.sh ]] || { echo "No Xcode project/workspace or build.sh found in $PWD." >&2; exit 1; }
             [[ -f Info.plist ]] || { echo "Info.plist is required to identify the bundle." >&2; exit 1; }
           fi
 
@@ -111,6 +137,7 @@ jobs:
           echo "Bundle ID: $BUNDLE_ID"
 
       - name: Build unsigned IPA
+        working-directory: ${{ steps.source.outputs.directory }}
         shell: bash
         env:
           BUILD_METHOD: ${{ steps.detect.outputs.method }}
@@ -119,7 +146,7 @@ jobs:
           XCODE_BUNDLE_ID: ${{ steps.detect.outputs.bundle_id }}
         run: |
           set -euo pipefail
-          mkdir -p build
+          mkdir -p "$GITHUB_WORKSPACE/build"
           if [[ "$BUILD_METHOD" == custom ]]; then
             EXTERNAL_UNSIGNED_IPA=1 EXTERNAL_FINAL_IPA="$GITHUB_WORKSPACE/build/EXTERNAL-Allan-IOS.ipa" bash ./build.sh
           else
