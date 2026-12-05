@@ -19,22 +19,39 @@ jobs:
         with:
           xcode-version: '26.2'
 
-      - name: Locate project
+      - name: Locate or extract project
         run: |
           set -euo pipefail
           PROJECT_ROOT="$(dirname "$(find . -type f -name build.sh -print -quit)")"
           if [ -z "$PROJECT_ROOT" ] || [ "$PROJECT_ROOT" = "." ]; then
             PROJECT_ROOT="."
           fi
+
           if [ ! -f "$PROJECT_ROOT/build.sh" ]; then
-            echo "ERRO: build.sh não foi encontrado no repositório."
-            find . -maxdepth 4 -type f | sort | sed -n '1,120p'
+            PROJECT_ZIP="$(find . -maxdepth 4 -type f -iname '*.zip' -print -quit || true)"
+            if [ -z "$PROJECT_ZIP" ]; then
+              echo "ERRO: build.sh e ZIP do projeto não foram encontrados."
+              find . -maxdepth 4 -type f | sort | sed -n '1,160p'
+              exit 1
+            fi
+            EXTRACT_ROOT="$RUNNER_TEMP/allan-ios-v2-source"
+            rm -rf "$EXTRACT_ROOT"
+            mkdir -p "$EXTRACT_ROOT"
+            echo "Extraindo projeto: $PROJECT_ZIP"
+            unzip -q "$PROJECT_ZIP" -d "$EXTRACT_ROOT"
+            PROJECT_ROOT="$(dirname "$(find "$EXTRACT_ROOT" -type f -name build.sh -print -quit)")"
+          fi
+
+          if [ -z "$PROJECT_ROOT" ] || [ ! -f "$PROJECT_ROOT/build.sh" ]; then
+            echo "ERRO: o ZIP não contém build.sh."
+            find "$RUNNER_TEMP/allan-ios-v2-source" -maxdepth 5 -type f | sort | sed -n '1,160p' || true
             exit 1
           fi
           if [ ! -f "$PROJECT_ROOT/tests/run_all_tests.sh" ]; then
             echo "ERRO: tests/run_all_tests.sh não foi encontrado em $PROJECT_ROOT."
             exit 1
           fi
+
           PROJECT_ROOT="$(cd "$PROJECT_ROOT" && pwd)"
           echo "PROJECT_ROOT=$PROJECT_ROOT" >> "$GITHUB_ENV"
           echo "Projeto encontrado em: $PROJECT_ROOT"
