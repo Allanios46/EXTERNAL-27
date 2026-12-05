@@ -31,16 +31,23 @@ jobs:
           if [ ! -f "$PROJECT_ROOT/tests/run_all_tests.sh" ]; then echo "ERRO: tests/run_all_tests.sh não foi encontrado em $PROJECT_ROOT."; exit 1; fi
           PROJECT_ROOT="$(cd "$PROJECT_ROOT" && pwd)"
           echo "PROJECT_ROOT=$PROJECT_ROOT" >> "$GITHUB_ENV"
+          echo "EXTRACT_ROOT=${EXTRACT_ROOT:-}" >> "$GITHUB_ENV"
           echo "Projeto encontrado em: $PROJECT_ROOT"
       - name: Check V2 branding assets
         run: |
           set -euo pipefail
           cd "$PROJECT_ROOT"
+          SEARCH_ROOT="${EXTRACT_ROOT:-$(cd "$PROJECT_ROOT/.." && pwd)}"
           for asset in AllanIOSLogo.png AllanIOSWordmark.png; do
             if [ ! -s "$asset" ]; then
-              echo "ERRO: asset V2 ausente ou vazio: $PROJECT_ROOT/$asset"
-              find "$PROJECT_ROOT" -maxdepth 1 -type f | sort
-              exit 1
+              SOURCE_ASSET="$(find "$SEARCH_ROOT" -type f -name "$asset" -print -quit || true)"
+              if [ -z "$SOURCE_ASSET" ]; then
+                echo "ERRO: asset V2 ausente no projeto ou no ZIP: $asset"
+                find "$SEARCH_ROOT" -type f \( -iname '*.png' -o -iname '*.zip' \) | sort | sed -n '1,160p'
+                exit 1
+              fi
+              echo "Copiando asset encontrado no ZIP: $SOURCE_ASSET -> $PROJECT_ROOT/$asset"
+              cp "$SOURCE_ASSET" "$PROJECT_ROOT/$asset"
             fi
             file "$asset"
           done
