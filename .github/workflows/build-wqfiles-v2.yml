@@ -19,6 +19,26 @@ jobs:
         with:
           xcode-version: '26.2'
 
+      - name: Locate project
+        run: |
+          set -euo pipefail
+          PROJECT_ROOT="$(dirname "$(find . -type f -name build.sh -print -quit)")"
+          if [ -z "$PROJECT_ROOT" ] || [ "$PROJECT_ROOT" = "." ]; then
+            PROJECT_ROOT="."
+          fi
+          if [ ! -f "$PROJECT_ROOT/build.sh" ]; then
+            echo "ERRO: build.sh não foi encontrado no repositório."
+            find . -maxdepth 4 -type f | sort | sed -n '1,120p'
+            exit 1
+          fi
+          if [ ! -f "$PROJECT_ROOT/tests/run_all_tests.sh" ]; then
+            echo "ERRO: tests/run_all_tests.sh não foi encontrado em $PROJECT_ROOT."
+            exit 1
+          fi
+          PROJECT_ROOT="$(cd "$PROJECT_ROOT" && pwd)"
+          echo "PROJECT_ROOT=$PROJECT_ROOT" >> "$GITHUB_ENV"
+          echo "Projeto encontrado em: $PROJECT_ROOT"
+
       - name: Show toolchain
         run: |
           xcodebuild -version
@@ -29,11 +49,12 @@ jobs:
           WQFILES_FINAL_IPA: ${{ github.workspace }}/Allan-iOS-V2-WQFiles.ipa
         run: |
           set -euo pipefail
+          cd "$PROJECT_ROOT"
           chmod +x build.sh tests/run_all_tests.sh
           ./build.sh
-          test -s Allan-iOS-V2-WQFiles.ipa
-          unzip -tqq Allan-iOS-V2-WQFiles.ipa
-          unzip -l Allan-iOS-V2-WQFiles.ipa | grep -q 'Payload/WQFiles.app/Info.plist'
+          test -s "$WQFILES_FINAL_IPA"
+          unzip -tqq "$WQFILES_FINAL_IPA"
+          unzip -l "$WQFILES_FINAL_IPA" | grep -q 'Payload/WQFiles.app/Info.plist'
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
