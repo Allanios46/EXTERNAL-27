@@ -1,0 +1,43 @@
+name: Build Allan iOS V2 WQFiles
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout V2
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: '26.2'
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Build and validate IPA
+        env:
+          WQFILES_FINAL_IPA: ${{ github.workspace }}/Allan-iOS-V2-WQFiles.ipa
+        run: |
+          set -euo pipefail
+          chmod +x build.sh tests/run_all_tests.sh
+          ./build.sh
+          test -s Allan-iOS-V2-WQFiles.ipa
+          unzip -tqq Allan-iOS-V2-WQFiles.ipa
+          unzip -l Allan-iOS-V2-WQFiles.ipa | grep -q 'Payload/WQFiles.app/Info.plist'
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Allan-iOS-V2-WQFiles
+          path: Allan-iOS-V2-WQFiles.ipa
+          if-no-files-found: error
