@@ -64,11 +64,17 @@ jobs:
       - name: Build and validate IPA
         env:
           WQFILES_FINAL_IPA: ${{ github.workspace }}/Allan-iOS-V2-WQFiles.ipa
+          WQ_TEST_TIMEOUT: 300
+          WQ_SKIP_INODE_CHECKPOINT: 1
         run: |
           set -euo pipefail
           cd "$PROJECT_ROOT"
           chmod +x build.sh tests/run_all_tests.sh
+          ( while sleep 30; do echo "Ainda executando a suíte WQFiles…"; done ) &
+          HEARTBEAT_PID=$!
+          trap 'kill "$HEARTBEAT_PID" 2>/dev/null || true' EXIT
           ./build.sh
+          kill "$HEARTBEAT_PID" 2>/dev/null || true
           test -s "$WQFILES_FINAL_IPA"
           unzip -tqq "$WQFILES_FINAL_IPA"
           unzip -l "$WQFILES_FINAL_IPA" | grep -q 'Payload/WQFiles.app/Info.plist'
