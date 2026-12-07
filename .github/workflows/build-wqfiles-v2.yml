@@ -6,7 +6,7 @@ on:
 
 jobs:
   build-ipa:
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 30
     steps:
       - name: Checkout V2
@@ -38,7 +38,7 @@ jobs:
           set -euo pipefail
           cd "$PROJECT_ROOT"
           SEARCH_ROOT="${EXTRACT_ROOT:-$(cd "$PROJECT_ROOT/.." && pwd)}"
-          for asset in AllanIOSLogo.png AllanIOSWordmark.png; do
+          for asset in AllanIOSLogo.png AllanIOSWordmark.png AllanIOSLoginLogo.png AllanIOSLoginBackground.png; do
             if [ ! -s "$asset" ]; then
               SOURCE_ASSET="$(find "$SEARCH_ROOT" -type f -name "$asset" -print -quit || true)"
               if [ -z "$SOURCE_ASSET" ]; then
