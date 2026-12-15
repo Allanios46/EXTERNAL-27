@@ -1,0 +1,35 @@
+name: Build Allan iOS Key Generator - ZIP macOS 15 Intel
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build-from-zip:
+    runs-on: macos-15-intel
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Conferir runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          sw_vers
+          uname -m
+          xcodebuild -version
+
+      - name: Extrair ZIP e localizar projeto
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x build-from-zip.sh
+          ./build-from-zip.sh
+
+      - name: Publicar IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Allan-iOS-Key-Generator-macOS-15-Intel
+          path: Allan-iOS-Key-Generator.ipa
+          if-no-files-found: error
